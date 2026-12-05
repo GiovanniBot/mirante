@@ -7,6 +7,23 @@ import type { MapBox, MapFile } from './types'
 export type BoxData = MapBox & { expanded: boolean }
 export type BoxNode = Node<BoxData, 'box'>
 
+// Boxes and arrows already built for each map, by a key that holds everything that can change.
+// Handing React Flow the very same object as last time tells it "nothing changed here",
+// so on a big map it only redraws the few boxes that changed when the depth changes.
+const built = new WeakMap<MapFile, Map<string, BoxNode | Edge>>()
+
+function reuse<T extends BoxNode | Edge>(map: MapFile, key: string, fresh: T): T {
+  let cache = built.get(map)
+  if (!cache) {
+    cache = new Map()
+    built.set(map, cache)
+  }
+  const old = cache.get(key)
+  if (old) return old as T
+  cache.set(key, fresh)
+  return fresh
+}
+
 // Turns the map file into the two lists React Flow expects, showing boxes only down to
 // maxDepth (0 = top level only). selectedId is the box the user clicked, if any.
 //
@@ -29,7 +46,7 @@ export function toFlow(
     const showing = depths[box.id] <= maxDepth
     const expanded = hasChildren(box.id) && depths[box.id] < maxDepth
     const selected = box.id === selectedId
-    return {
+    return reuse(map, `node:${box.id}:${showing}:${expanded}:${selected}`, {
       id: box.id,
       type: 'box',
       position: { x: box.x ?? 0, y: box.y ?? 0 },
@@ -40,7 +57,7 @@ export function toFlow(
       className: showing ? undefined : 'node-hidden',
       selectable: showing, // a faded-out box can't be clicked
       selected,
-    }
+    })
   })
 
   // The arrows of every depth, so an arrow that disappears can fade out instead of vanishing.
@@ -81,13 +98,13 @@ export function toFlow(
       classes.push(touches ? 'edge-active' : 'edge-dim')
     }
     const className = classes.join(' ')
-    return {
+    return reuse(map, `edge:${id}:${className}`, {
       id,
       source: arrow.source,
       target: arrow.target,
       label: arrow.label,
       className,
-    }
+    })
   })
 
   return { nodes, edges }
