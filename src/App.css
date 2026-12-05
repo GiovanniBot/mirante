@@ -91,3 +91,13 @@
 .toolbar-button:hover {
   border-color: #6ea8fe;
 }
+
+/* Big closed boxes get a big label, so the overview stays readable when zoomed out */
+.box {
+  container-type: size;
+}
+
+.box:not(.box-expanded) .box-label {
+  font-size: clamp(14px, 9cqmin, 96px);
+  text-align: center;
+}

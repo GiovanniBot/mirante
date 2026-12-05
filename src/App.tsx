@@ -69,6 +69,7 @@ function App() {
           nodeTypes={nodeTypes}
           fitView
           fitViewOptions={{ maxZoom: 0.8 }}
+          minZoom={0.05}
           onInit={(flow) => setDepth(depthForZoom(flow.getZoom()))}
           onMove={(_event, viewport) => setDepth(depthForZoom(viewport.zoom))}
           onNodeClick={(_event, node) => setSelected(node as BoxNode)}
