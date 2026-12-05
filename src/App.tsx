@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Controls, Panel, ReactFlow } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import './App.css'
 import { BoxNodeView } from './BoxNodeView'
 import { SteadyBackground } from './SteadyBackground'
+import { layoutMap } from './map/layout'
 import { toFlow, type BoxNode } from './map/toFlow'
 import type { MapFile } from './map/types'
 import { depthForZoom } from './map/zoom'
@@ -24,6 +25,23 @@ function App() {
   // The map on screen. It starts with the last one opened, or the demo.
   const [map, setMap] = useState<MapFile>(loadSavedMap)
 
+  // The map after the automatic layout, together with the map it came from.
+  // While they don't match, the layout for the current map is still running.
+  const [laidOut, setLaidOut] = useState<{ source: MapFile; result: MapFile } | null>(null)
+  const ready = laidOut?.source === map ? laidOut.result : null
+
+  // Lay out each map once, when it opens. Zooming reuses the same result.
+  useEffect(() => {
+    let cancelled = false
+    layoutMap(map).then((result) => {
+      // If another map opened while this one was still being laid out, drop this result.
+      if (!cancelled) setLaidOut({ source: map, result })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [map])
+
   // Changes every time a new map opens, so React Flow starts over and fits the new map on screen.
   const [mapVersion, setMapVersion] = useState(0)
 
@@ -34,7 +52,10 @@ function App() {
   const [depth, setDepth] = useState(0)
 
   // Rebuild the boxes and arrows only when the depth changes, not on every frame of the zoom.
-  const { nodes, edges } = useMemo(() => toFlow(map, depth), [map, depth])
+  const { nodes, edges } = useMemo(
+    () => (ready ? toFlow(ready, depth) : { nodes: [], edges: [] }),
+    [ready, depth],
+  )
 
   async function openFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -62,32 +83,36 @@ function App() {
   return (
     <div className="layout">
       <div className="canvas">
-        <ReactFlow
-          key={mapVersion}
-          nodes={nodes}
-          edges={edges}
-          nodeTypes={nodeTypes}
-          fitView
-          fitViewOptions={{ maxZoom: 0.8 }}
-          minZoom={0.05}
-          onInit={(flow) => setDepth(depthForZoom(flow.getZoom()))}
-          onMove={(_event, viewport) => setDepth(depthForZoom(viewport.zoom))}
-          onNodeClick={(_event, node) => setSelected(node as BoxNode)}
-          onPaneClick={() => setSelected(null)}
-        >
-          <Panel position="top-left" className="toolbar">
-            <strong>{map.title}</strong>
-            <label className="toolbar-button">
-              Open map…
-              <input type="file" accept=".json,application/json" onChange={openFile} hidden />
-            </label>
-            <button className="toolbar-button" onClick={showDemo}>
-              Demo
-            </button>
-          </Panel>
-          <SteadyBackground />
-          <Controls />
-        </ReactFlow>
+        {!ready && <div className="loading">Laying out…</div>}
+        {/* Only mount the canvas once the layout is ready, so fitView sees the final positions. */}
+        {ready && (
+          <ReactFlow
+            key={mapVersion}
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={nodeTypes}
+            fitView
+            fitViewOptions={{ maxZoom: 0.8 }}
+            minZoom={0.05}
+            onInit={(flow) => setDepth(depthForZoom(flow.getZoom()))}
+            onMove={(_event, viewport) => setDepth(depthForZoom(viewport.zoom))}
+            onNodeClick={(_event, node) => setSelected(node as BoxNode)}
+            onPaneClick={() => setSelected(null)}
+          >
+            <Panel position="top-left" className="toolbar">
+              <strong>{map.title}</strong>
+              <label className="toolbar-button">
+                Open map…
+                <input type="file" accept=".json,application/json" onChange={openFile} hidden />
+              </label>
+              <button className="toolbar-button" onClick={showDemo}>
+                Demo
+              </button>
+            </Panel>
+            <SteadyBackground />
+            <Controls />
+          </ReactFlow>
+        )}
       </div>
 
       {selected && (

@@ -20,7 +20,7 @@ export function toFlow(map: MapFile, maxDepth: number): { nodes: BoxNode[]; edge
   const nodes: BoxNode[] = sorted.map((box) => ({
     id: box.id,
     type: 'box',
-    position: { x: box.x, y: box.y },
+    position: { x: box.x ?? 0, y: box.y ?? 0 },
     data: { ...box, expanded: hasChildren(box.id) && depths[box.id] < maxDepth },
     parentId: box.parent,
     extent: box.parent ? 'parent' : undefined,

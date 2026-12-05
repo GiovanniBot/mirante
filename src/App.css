@@ -101,3 +101,13 @@
   font-size: clamp(14px, 9cqmin, 96px);
   text-align: center;
 }
+
+/* Shown while the automatic layout is still placing the boxes */
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #a0a0aa;
+  font-size: 14px;
+}
