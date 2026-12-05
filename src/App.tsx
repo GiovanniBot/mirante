@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Controls, Panel, ReactFlow } from '@xyflow/react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Panel, ReactFlow, type FitViewOptions } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import './App.css'
 import { BoxNodeView } from './BoxNodeView'
+import { SmoothWheelZoom, ZoomControls } from './SmoothZoom'
 import { SteadyBackground } from './SteadyBackground'
 import { layoutMap } from './map/layout'
 import { toFlow, type BoxNode } from './map/toFlow'
@@ -20,6 +21,13 @@ function loadSavedMap(): MapFile {
 
 // Tells React Flow which component draws each node type.
 const nodeTypes = { box: BoxNodeView }
+
+// How far the user can zoom out and in.
+const MIN_ZOOM = 0.05
+const MAX_ZOOM = 2
+
+// Used when the map opens and by the "fit" button: show the whole map, but not too close.
+const fitViewOptions: FitViewOptions = { maxZoom: 0.8 }
 
 function App() {
   // The map on screen. It starts with the last one opened, or the demo.
@@ -57,6 +65,9 @@ function App() {
     [ready, depth],
   )
 
+  // The element that holds the map, where the smooth wheel zoom listens.
+  const canvasRef = useRef<HTMLDivElement>(null)
+
   async function openFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (!file) return
@@ -82,7 +93,7 @@ function App() {
 
   return (
     <div className="layout">
-      <div className="canvas">
+      <div className="canvas" ref={canvasRef}>
         {!ready && <div className="loading">Laying out…</div>}
         {/* Only mount the canvas once the layout is ready, so fitView sees the final positions. */}
         {ready && (
@@ -92,12 +103,16 @@ function App() {
             edges={edges}
             nodeTypes={nodeTypes}
             fitView
-            fitViewOptions={{ maxZoom: 0.8 }}
-            minZoom={0.05}
+            fitViewOptions={fitViewOptions}
+            minZoom={MIN_ZOOM}
+            maxZoom={MAX_ZOOM}
             // Boxes are placed by the automatic layout, so they can't be dragged or linked by hand.
             // Dragging anywhere, boxes included, moves the map instead.
             nodesDraggable={false}
             nodesConnectable={false}
+            // SmoothWheelZoom below takes care of the wheel and the trackpad pinch.
+            zoomOnScroll={false}
+            zoomOnPinch={false}
             onInit={(flow) => setDepth(depthForZoom(flow.getZoom()))}
             onMove={(_event, viewport) => setDepth(depthForZoom(viewport.zoom))}
             onNodeClick={(_event, node) => setSelected(node as BoxNode)}
@@ -114,7 +129,8 @@ function App() {
               </button>
             </Panel>
             <SteadyBackground />
-            <Controls />
+            <SmoothWheelZoom container={canvasRef} minZoom={MIN_ZOOM} maxZoom={MAX_ZOOM} />
+            <ZoomControls fitViewOptions={fitViewOptions} />
           </ReactFlow>
         )}
       </div>

@@ -102,6 +102,11 @@
   text-align: center;
 }
 
+/* The zoom buttons in the bottom-left corner */
+.react-flow__controls-button {
+  transition: background-color 150ms ease-out;
+}
+
 /* Shown while the automatic layout is still placing the boxes */
 .loading {
   display: flex;
