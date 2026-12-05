@@ -129,7 +129,8 @@ function App() {
             zoomOnScroll={false}
             zoomOnPinch={false}
             onInit={(flow) => setDepth(depthForZoom(flow.getZoom()))}
-            onMove={(_event, viewport) => setDepth(depthForZoom(viewport.zoom))}
+            // Passes the depth showing now, so an open depth stays open a bit below its threshold.
+            onMove={(_event, viewport) => setDepth((current) => depthForZoom(viewport.zoom, current))}
             onNodeClick={(_event, node) => select(node.id)}
             onPaneClick={closePanel}
           >
