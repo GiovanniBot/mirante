@@ -94,6 +94,10 @@ function App() {
             fitView
             fitViewOptions={{ maxZoom: 0.8 }}
             minZoom={0.05}
+            // Boxes are placed by the automatic layout, so they can't be dragged or linked by hand.
+            // Dragging anywhere, boxes included, moves the map instead.
+            nodesDraggable={false}
+            nodesConnectable={false}
             onInit={(flow) => setDepth(depthForZoom(flow.getZoom()))}
             onMove={(_event, viewport) => setDepth(depthForZoom(viewport.zoom))}
             onNodeClick={(_event, node) => setSelected(node as BoxNode)}
