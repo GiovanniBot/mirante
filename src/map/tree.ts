@@ -27,3 +27,18 @@ export function getDepths(boxes: MapBox[]): Record<string, number> {
 
   return depths
 }
+
+// Starting from a box, climbs up to the first box that is showing at this depth.
+// A box hidden inside a closed parent is "represented" by that parent.
+export function visibleAncestor(
+  id: string,
+  parents: Record<string, string | undefined>,
+  depths: Record<string, number>,
+  maxDepth: number,
+): string {
+  let current = id
+  while (depths[current] > maxDepth) {
+    current = parents[current]!
+  }
+  return current
+}
