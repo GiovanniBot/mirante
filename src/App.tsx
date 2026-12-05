@@ -6,7 +6,7 @@ import { BoxNodeView } from './BoxNodeView'
 import { SmoothWheelZoom, ZoomControls } from './SmoothZoom'
 import { SteadyBackground } from './SteadyBackground'
 import { layoutMap } from './map/layout'
-import { toFlow, type BoxNode } from './map/toFlow'
+import { toFlow } from './map/toFlow'
 import type { MapFile } from './map/types'
 import { depthForZoom } from './map/zoom'
 import demoMap from './examples/mirante.json'
@@ -53,20 +53,35 @@ function App() {
   // Changes every time a new map opens, so React Flow starts over and fits the new map on screen.
   const [mapVersion, setMapVersion] = useState(0)
 
-  // The box the user clicked last. null means "nothing selected", so the panel stays closed.
-  const [selected, setSelected] = useState<BoxNode | null>(null)
+  // The id of the box the user clicked last. It is kept after the panel closes,
+  // so the panel can still show its text while it slides away.
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [panelOpen, setPanelOpen] = useState(false)
+  const selectedBox = ready?.boxes.find((box) => box.id === selectedId)
+
+  // The box that counts as selected on the map: none once the panel is closed.
+  const activeId = panelOpen ? selectedId : null
 
   // How deep the map is showing right now. It changes as the user zooms.
   const [depth, setDepth] = useState(0)
 
-  // Rebuild the boxes and arrows only when the depth changes, not on every frame of the zoom.
+  // Rebuild the boxes and arrows only when the depth or the selection changes, not on every frame of the zoom.
   const { nodes, edges } = useMemo(
-    () => (ready ? toFlow(ready, depth) : { nodes: [], edges: [] }),
-    [ready, depth],
+    () => (ready ? toFlow(ready, depth, activeId) : { nodes: [], edges: [] }),
+    [ready, depth, activeId],
   )
 
   // The element that holds the map, where the smooth wheel zoom listens.
   const canvasRef = useRef<HTMLDivElement>(null)
+
+  function select(id: string) {
+    setSelectedId(id)
+    setPanelOpen(true)
+  }
+
+  function closePanel() {
+    setPanelOpen(false)
+  }
 
   async function openFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -76,7 +91,7 @@ function App() {
       const opened: MapFile = JSON.parse(text)
       localStorage.setItem(STORAGE_KEY, text)
       setMap(opened)
-      setSelected(null)
+      closePanel()
       setMapVersion(mapVersion + 1)
     } catch {
       alert(`${file.name} is not a valid map file.`)
@@ -87,7 +102,7 @@ function App() {
   function showDemo() {
     localStorage.removeItem(STORAGE_KEY)
     setMap(demoMap)
-    setSelected(null)
+    closePanel()
     setMapVersion(mapVersion + 1)
   }
 
@@ -115,8 +130,8 @@ function App() {
             zoomOnPinch={false}
             onInit={(flow) => setDepth(depthForZoom(flow.getZoom()))}
             onMove={(_event, viewport) => setDepth(depthForZoom(viewport.zoom))}
-            onNodeClick={(_event, node) => setSelected(node as BoxNode)}
-            onPaneClick={() => setSelected(null)}
+            onNodeClick={(_event, node) => select(node.id)}
+            onPaneClick={closePanel}
           >
             <Panel position="top-left" className="toolbar">
               <strong>{map.title}</strong>
@@ -135,15 +150,14 @@ function App() {
         )}
       </div>
 
-      {selected && (
-        <aside className="panel">
-          <button className="panel-close" onClick={() => setSelected(null)} aria-label="Close panel">
-            ×
-          </button>
-          <h2>{selected.data.label}</h2>
-          <p>{selected.data.description}</p>
-        </aside>
-      )}
+      {/* Always on the page, so it can slide in and out. inert keeps the closed panel out of the tab order. */}
+      <aside className={panelOpen ? 'panel panel-open' : 'panel'} inert={!panelOpen}>
+        <button className="panel-close" onClick={closePanel} aria-label="Close panel">
+          ×
+        </button>
+        <h2>{selectedBox?.label}</h2>
+        <p>{selectedBox?.description}</p>
+      </aside>
     </div>
   )
 }

@@ -1,6 +1,8 @@
 .layout {
+  position: relative; /* the details panel is placed against this */
   display: flex;
   height: 100%;
+  overflow: hidden; /* hides the panel while it sits off screen to the right */
   background: #141417;
 }
 
@@ -8,13 +10,33 @@
   flex: 1;
 }
 
+/* The details panel floats over the right side of the map. Closed, it waits just off
+   screen and invisible; opening slides it in and fades it up. It never leaves the page,
+   so closing animates too. */
 .panel {
-  position: relative;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
   width: 320px;
   padding: 24px;
   border-left: 1px solid #2c2c33;
   background: #1b1b1f;
   color: #e6e6e6;
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translateX(100%);
+  pointer-events: none;
+  transition:
+    opacity 200ms ease-out,
+    transform 200ms ease-out;
+}
+
+.panel-open {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
 }
 
 .panel h2 {
@@ -26,10 +48,19 @@
   top: 12px;
   right: 12px;
   border: none;
+  border-radius: 6px;
   background: none;
-  color: inherit;
+  color: #a0a0aa;
   font-size: 22px;
   cursor: pointer;
+  transition:
+    color 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.panel-close:hover {
+  color: #e6e6e6;
+  background: #2c2c33;
 }
 
 /* A box on the canvas. The label is placed by hand (not by flexbox) so it can glide
@@ -96,8 +127,18 @@
   color: #a0a0aa;
 }
 
-.box-selected {
+/* The selected box: accent border, soft glow and a light blue tint */
+.box-selected,
+.box-selected:hover {
   border-color: #6ea8fe;
+  background: #262d3a;
+  box-shadow:
+    0 0 0 1px #6ea8fe,
+    0 0 24px rgba(110, 168, 254, 0.35);
+}
+
+.box-expanded.box-selected {
+  background: rgba(110, 168, 254, 0.06);
 }
 
 /* A box deeper than the current zoom shows. It stays on the page but fades out and
@@ -112,9 +153,29 @@
   transform: scale(0.92);
 }
 
-/* Arrows: a deeper arrow fades like the boxes */
+/* Arrows: a deeper arrow fades like the boxes. With a box selected,
+   its own arrows light up and the others step back. */
 .react-flow__edge {
   transition: opacity 250ms ease-out;
+}
+
+.react-flow__edge-path {
+  transition:
+    stroke 200ms ease-out,
+    stroke-width 200ms ease-out;
+}
+
+.react-flow__edge.edge-active .react-flow__edge-path {
+  stroke: #6ea8fe;
+  stroke-width: 2;
+}
+
+.react-flow__edge.edge-active .react-flow__edge-text {
+  fill: #6ea8fe;
+}
+
+.react-flow__edge.edge-dim {
+  opacity: 0.2;
 }
 
 .react-flow__edge.edge-hidden {

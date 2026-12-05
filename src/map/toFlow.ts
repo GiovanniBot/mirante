@@ -8,7 +8,7 @@ export type BoxData = MapBox & { expanded: boolean }
 export type BoxNode = Node<BoxData, 'box'>
 
 // Turns the map file into the two lists React Flow expects, showing boxes only down to
-// maxDepth (0 = top level only).
+// maxDepth (0 = top level only). selectedId is the box the user clicked, if any.
 //
 // Boxes and arrows deeper than maxDepth are not removed, only marked with a CSS class.
 // That way they stay on screen and can fade in and out when the depth changes
@@ -16,6 +16,7 @@ export type BoxNode = Node<BoxData, 'box'>
 export function toFlow(
   map: MapFile,
   maxDepth: number,
+  selectedId: string | null,
 ): { nodes: BoxNode[]; edges: Edge[] } {
   const depths = getDepths(map.boxes)
   const parents = getParents(map.boxes)
@@ -27,6 +28,7 @@ export function toFlow(
   const nodes: BoxNode[] = sorted.map((box) => {
     const showing = depths[box.id] <= maxDepth
     const expanded = hasChildren(box.id) && depths[box.id] < maxDepth
+    const selected = box.id === selectedId
     return {
       id: box.id,
       type: 'box',
@@ -37,6 +39,7 @@ export function toFlow(
       style: box.width ? { width: box.width, height: box.height } : undefined,
       className: showing ? undefined : 'node-hidden',
       selectable: showing, // a faded-out box can't be clicked
+      selected,
     }
   })
 
@@ -63,9 +66,21 @@ export function toFlow(
     }
   }
 
+  // The selected box may be inside a closed box right now; then the closed box stands in for it.
+  const selectedShowing = selectedId
+    ? visibleAncestor(selectedId, parents, depths, maxDepth)
+    : null
+
   const edges: Edge[] = [...arrows].map(([id, arrow]) => {
-    // An arrow that doesn't exist at this depth stays on the page, faded out.
-    const className = arrow.depths.includes(maxDepth) ? '' : 'edge-hidden'
+    const classes: string[] = []
+    if (!arrow.depths.includes(maxDepth)) {
+      classes.push('edge-hidden')
+    } else if (selectedShowing) {
+      // Light up the arrows of the selected box and dim the rest, so its connections stand out.
+      const touches = arrow.source === selectedShowing || arrow.target === selectedShowing
+      classes.push(touches ? 'edge-active' : 'edge-dim')
+    }
+    const className = classes.join(' ')
     return {
       id,
       source: arrow.source,
