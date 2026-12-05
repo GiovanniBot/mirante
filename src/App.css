@@ -32,41 +32,94 @@
   cursor: pointer;
 }
 
-/* A box on the canvas */
+/* A box on the canvas. The label is placed by hand (not by flexbox) so it can glide
+   between the center and the top corner when the box opens or closes. */
 .box {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: relative;
   box-sizing: border-box;
   width: 100%;
   height: 100%;
   min-width: 140px;
   min-height: 48px;
-  padding: 10px 14px;
   border: 1px solid #4a4a52;
   border-radius: 8px;
   background: #26262b;
   color: #eee;
   font-size: 14px;
+  /* Lets the label size itself from the box size (the cqmin and cqw units below) */
+  container-type: size;
+  transition:
+    opacity 250ms ease-out,
+    transform 250ms ease-out,
+    background-color 250ms ease-out,
+    border-color 200ms ease-out,
+    box-shadow 200ms ease-out;
+}
+
+.box:hover {
+  border-color: #6a6a74;
+}
+
+/* Closed box: label in the middle. Big closed boxes get a big label,
+   so the overview stays readable when zoomed out. */
+.box-label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100cqw - 28px);
+  transform: translate(-50%, -50%);
+  font-size: clamp(14px, 9cqmin, 96px);
+  text-align: center;
+  transition:
+    top 250ms ease-out,
+    left 250ms ease-out,
+    transform 250ms ease-out,
+    font-size 250ms ease-out,
+    color 250ms ease-out,
+    letter-spacing 250ms ease-out;
 }
 
 /* A box whose inner boxes are showing: lighter fill, label in the top corner */
 .box-expanded {
-  align-items: flex-start;
-  justify-content: flex-start;
   background: rgba(255, 255, 255, 0.03);
 }
 
 .box-expanded .box-label {
+  top: 14px;
+  left: 14px;
+  transform: translate(0, 0);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
+  text-align: left;
   color: #a0a0aa;
 }
 
 .box-selected {
   border-color: #6ea8fe;
+}
+
+/* A box deeper than the current zoom shows. It stays on the page but fades out and
+   shrinks a little, so zooming in makes it grow into view instead of popping up. */
+.react-flow__node.node-hidden {
+  /* !important because React Flow writes pointer-events: all straight on the node */
+  pointer-events: none !important;
+}
+
+.node-hidden .box {
+  opacity: 0;
+  transform: scale(0.92);
+}
+
+/* Arrows: a deeper arrow fades like the boxes */
+.react-flow__edge {
+  transition: opacity 250ms ease-out;
+}
+
+.react-flow__edge.edge-hidden {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Bar in the top-left corner with the map title and the open button */
@@ -86,20 +139,14 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
+  transition:
+    border-color 150ms ease-out,
+    background-color 150ms ease-out;
 }
 
 .toolbar-button:hover {
   border-color: #6ea8fe;
-}
-
-/* Big closed boxes get a big label, so the overview stays readable when zoomed out */
-.box {
-  container-type: size;
-}
-
-.box:not(.box-expanded) .box-label {
-  font-size: clamp(14px, 9cqmin, 96px);
-  text-align: center;
+  background: #22252c;
 }
 
 /* The zoom buttons in the bottom-left corner */
