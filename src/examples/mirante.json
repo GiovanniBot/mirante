@@ -6,33 +6,80 @@
       "label": "Map file",
       "description": "A JSON file that describes the boxes and the links between them. Each project keeps its own map file.",
       "x": 0,
-      "y": 0
+      "y": 170
+    },
+    {
+      "id": "app",
+      "label": "Mirante app",
+      "description": "The web app that reads a map file and draws it as a zoomable map. It runs entirely in the browser.",
+      "x": 260,
+      "y": 0,
+      "width": 900,
+      "height": 400
     },
     {
       "id": "converter",
       "label": "Converter",
-      "description": "src/map/toFlow.ts. Reads the map file and turns it into the nodes and edges React Flow draws.",
-      "x": 260,
-      "y": 0
+      "description": "Turns the map file into the nodes and edges React Flow draws.",
+      "parent": "app",
+      "x": 30,
+      "y": 60,
+      "width": 360,
+      "height": 300
+    },
+    {
+      "id": "types",
+      "label": "types.ts",
+      "description": "src/map/types.ts. Describes the format of a map file: boxes, links and their fields.",
+      "parent": "converter",
+      "x": 20,
+      "y": 210
+    },
+    {
+      "id": "to-flow",
+      "label": "toFlow.ts",
+      "description": "src/map/toFlow.ts. Reads the map file and builds the lists React Flow expects.",
+      "parent": "converter",
+      "x": 200,
+      "y": 110
     },
     {
       "id": "canvas",
       "label": "Canvas",
       "description": "The zoomable area, drawn by React Flow. Clicking a box selects it.",
-      "x": 520,
-      "y": 0
+      "parent": "app",
+      "x": 450,
+      "y": 180
     },
     {
       "id": "panel",
       "label": "Details panel",
       "description": "Shows the explanation of the selected box.",
-      "x": 780,
-      "y": 0
+      "parent": "app",
+      "x": 690,
+      "y": 180
     }
   ],
   "links": [
-    { "from": "map-file", "to": "converter", "label": "read by" },
-    { "from": "converter", "to": "canvas", "label": "nodes and edges" },
-    { "from": "canvas", "to": "panel", "label": "selected box" }
+    {
+      "from": "map-file",
+      "to": "to-flow",
+      "label": "read by"
+    },
+    {
+      "from": "types",
+      "to": "to-flow",
+      "label": "shape"
+    },
+    {
+      "from": "to-flow",
+      "to": "canvas",
+      "label": "nodes and edges"
+    },
+    {
+      "from": "canvas",
+      "to": "panel",
+      "label": "selected box"
+    }
   ]
 }

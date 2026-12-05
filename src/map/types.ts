@@ -5,8 +5,11 @@ export type MapBox = {
   id: string
   label: string
   description: string
-  x: number
+  x: number // position inside the parent box, or on the canvas for top-level boxes
   y: number
+  parent?: string // id of the box this one lives inside; empty for top-level boxes
+  width?: number // boxes that hold other boxes need a size
+  height?: number
 }
 
 export type MapLink = {
