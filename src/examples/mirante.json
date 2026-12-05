@@ -1,0 +1,38 @@
+{
+  "title": "Mirante",
+  "boxes": [
+    {
+      "id": "map-file",
+      "label": "Map file",
+      "description": "A JSON file that describes the boxes and the links between them. Each project keeps its own map file.",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "converter",
+      "label": "Converter",
+      "description": "src/map/toFlow.ts. Reads the map file and turns it into the nodes and edges React Flow draws.",
+      "x": 260,
+      "y": 0
+    },
+    {
+      "id": "canvas",
+      "label": "Canvas",
+      "description": "The zoomable area, drawn by React Flow. Clicking a box selects it.",
+      "x": 520,
+      "y": 0
+    },
+    {
+      "id": "panel",
+      "label": "Details panel",
+      "description": "Shows the explanation of the selected box.",
+      "x": 780,
+      "y": 0
+    }
+  ],
+  "links": [
+    { "from": "map-file", "to": "converter", "label": "read by" },
+    { "from": "converter", "to": "canvas", "label": "nodes and edges" },
+    { "from": "canvas", "to": "panel", "label": "selected box" }
+  ]
+}

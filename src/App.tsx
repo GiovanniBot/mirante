@@ -1,40 +1,13 @@
 import { useState } from 'react'
-import { Background, Controls, Position, ReactFlow, type Edge, type Node } from '@xyflow/react'
+import { Background, Controls, ReactFlow } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import './App.css'
+import { toFlow, type BoxNode } from './map/toFlow'
+import type { MapFile } from './map/types'
+import demoMap from './examples/mirante.json'
 
-// The shape of the information each box carries.
-type BoxData = {
-  label: string
-  description: string
-}
-
-type BoxNode = Node<BoxData>
-
-// Each box on the map is a "node". React Flow needs an id, a position and the data to show.
-const nodes: BoxNode[] = [
-  {
-    id: 'web',
-    position: { x: 0, y: 0 },
-    data: {
-      label: 'Web app',
-      description: 'The dashboard managers open in the browser. It asks the API for data and draws the screens.',
-    },
-    sourcePosition: Position.Right,
-  },
-  {
-    id: 'api',
-    position: { x: 250, y: 0 },
-    data: {
-      label: 'API',
-      description: 'Receives requests from the web app, checks who is asking and reads or writes the database.',
-    },
-    targetPosition: Position.Left,
-  },
-]
-
-// Each arrow is an "edge": it goes from one node (source) to another (target).
-const edges: Edge[] = [{ id: 'web-api', source: 'web', target: 'api', label: 'HTTP requests' }]
+const map: MapFile = demoMap
+const { nodes, edges } = toFlow(map)
 
 function App() {
   // The box the user clicked last. null means "nothing selected", so the panel stays closed.
