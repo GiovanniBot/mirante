@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Background, Controls, ReactFlow } from '@xyflow/react'
+import { Controls, ReactFlow } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import './App.css'
 import { BoxNodeView } from './BoxNodeView'
+import { SteadyBackground } from './SteadyBackground'
 import { toFlow, type BoxNode } from './map/toFlow'
 import type { MapFile } from './map/types'
 import { depthForZoom } from './map/zoom'
@@ -37,7 +38,7 @@ function App() {
           onNodeClick={(_event, node) => setSelected(node as BoxNode)}
           onPaneClick={() => setSelected(null)}
         >
-          <Background />
+          <SteadyBackground />
           <Controls />
         </ReactFlow>
       </div>
