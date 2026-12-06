@@ -1,75 +1,66 @@
-# React + TypeScript + Vite
+# Mirante
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**A zoomable architecture map for software projects.** Describe your system as boxes and links in one JSON file, and Mirante draws it as a map you can explore like a city: zoomed out you see the big pieces, zoom in and the boxes open to show what lives inside them.
 
-Currently, two official plugins are available:
+It follows the idea behind the [C4 model](https://c4model.com/): one map, many levels of detail, revealed by zoom (semantic zoom) instead of separate diagrams.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+![The demo map, zoomed out](docs/overview.png)
 
-## React Compiler
+| Zoom in to open a box | Click a box to read about it |
+| --- | --- |
+| ![Inner boxes revealed by zoom](docs/zoomed-in.png) | ![Details panel](docs/details.png) |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Features
 
-## Expanding the ESLint configuration
+- **Semantic zoom:** boxes inside boxes appear and fade in as you zoom in, and fold away as you zoom out.
+- **Automatic layout:** positions are computed with [ELK](https://eclipse.dev/elk/), so a map file only lists boxes and links.
+- **Smooth navigation:** wheel and pinch zoom follow the scroll amount; drag anywhere to pan.
+- **Details panel:** click a box to read its description.
+- **Your own maps:** "Open map…" loads a JSON file from disk. It never leaves the browser; the last map opened is remembered locally.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Map file format
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```json
+{
+  "title": "My system",
+  "boxes": [
+    { "id": "web", "label": "Web app", "description": "What users open in the browser." },
+    { "id": "api", "label": "API", "description": "Serves data to the web app." },
+    { "id": "auth", "label": "Auth module", "description": "Signs users in.", "parent": "api" }
+  ],
+  "links": [
+    { "from": "web", "to": "api", "label": "calls" }
+  ]
+}
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+- `parent` puts a box inside another one; it shows up when you zoom into its parent.
+- `x`, `y`, `width` and `height` are filled in by the layout, so you can leave them out.
+- See [`src/examples/mirante.json`](src/examples/mirante.json) for a full example: Mirante drawing itself.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Running it
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Requires Node.js 22 or later.
 
+```bash
+npm install
+npm run dev      # start the dev server
+npm run build    # type-check and build for production
+npm run lint
 ```
+
+## How it works
+
+| Piece | File | Role |
+| --- | --- | --- |
+| Map format | `src/map/types.ts` | The JSON shape. It belongs to Mirante, not to the drawing library, so map files survive a library swap. |
+| Layout | `src/map/layout.ts` | Runs ELK once per map and stores positions and sizes. |
+| Zoom levels | `src/map/zoom.ts` | Turns the current zoom into a depth: how many levels of boxes to show. |
+| Converter | `src/map/toFlow.ts` | Turns the visible part of the map into React Flow nodes and edges. |
+| Canvas | `src/App.tsx` | The zoomable area, the toolbar and the details panel. |
+
+Built with React, TypeScript, Vite, [React Flow](https://reactflow.dev/) and [elkjs](https://github.com/kieler/elkjs).
+
+## License
+
+[MIT](LICENSE)
